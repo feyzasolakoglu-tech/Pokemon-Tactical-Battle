@@ -3,8 +3,10 @@
 
 #include "structs.h"
 
+#define BOARD_SIZE 10
+
 int calculateDistance(Position a, Position b);
-void printBoard(Player *p1, Player *p2);
+void printBoard(const Player *p1, const Player *p2);
 
 
 #endif
