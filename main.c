@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "board.h"
+#include "battle.h"
 #include <string.h>
 
 /* Temporary test code for the Board System.
@@ -24,6 +25,38 @@ int main(void)
 
     p2.Pokemons[0].maxHP = 80;
     p2.Pokemons[0].currentHP = 60;
+
+    p1.Pokemons[1].maxHP = 90;
+    p1.Pokemons[1].currentHP = 45;
+
+    // Sample attacks for Bulbasaur
+strcpy(p1.Pokemons[1].moves[0].name, "VineWhip");
+p1.Pokemons[1].moves[0].range = 2;
+
+strcpy(p1.Pokemons[1].moves[1].name, "SolarBeam");
+p1.Pokemons[1].moves[1].range = 4;
+
+strcpy(p1.Pokemons[1].moves[2].name, "Tackle");
+p1.Pokemons[1].moves[2].range = 2;
+
+strcpy(p1.Pokemons[1].moves[3].name, "EnergyBall");
+p1.Pokemons[1].moves[3].range = 4;
+
+    p2.Pokemons[0].maxHP = 80;
+    p2.Pokemons[0].currentHP = 60;
+
+    // Sample attacks for Charmander
+strcpy(p2.Pokemons[0].moves[0].name, "Scratch");
+p2.Pokemons[0].moves[0].range = 2;
+
+strcpy(p2.Pokemons[0].moves[1].name, "Ember");
+p2.Pokemons[0].moves[1].range = 4;
+
+strcpy(p2.Pokemons[0].moves[2].name, "FireFang");
+p2.Pokemons[0].moves[2].range = 2;
+
+strcpy(p2.Pokemons[0].moves[3].name, "Flamethrower");
+p2.Pokemons[0].moves[3].range = 4;
 
     p1.position.x = 3;
     p1.position.y = 2;
@@ -57,5 +90,10 @@ int main(void)
         printBoard(&p1, &p2);
 
         p2.currentIndex = 1; // Restore original index
+
+        // Test round and action selection
+        RoundLog log = {0};
+        playRound(&p1, &p2, &log, 1);
+
     return 0;
 }
