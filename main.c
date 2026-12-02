@@ -18,7 +18,9 @@ int main(void)
     strcpy(p1.Pokemons[0].name, "Pikachu");
     strcpy(p1.Pokemons[1].name, "Bulbasaur");
     strcpy(p2.Pokemons[0].name, "Charmander");
-    
+    strcpy(p1.Pokemons[2].name, "Squirtle");
+    strcpy(p2.Pokemons[1].name, "Eevee");
+    strcpy(p2.Pokemons[2].name, "Snorlax");
 
     p1.Pokemons[1].maxHP = 90;
     p1.Pokemons[1].currentHP = 45;
@@ -28,6 +30,29 @@ int main(void)
 
     p1.Pokemons[1].maxHP = 90;
     p1.Pokemons[1].currentHP = 45;
+
+// HP values for Player 1
+    p1.Pokemons[0].maxHP = 75;
+    p1.Pokemons[0].currentHP = 50;
+
+    p1.Pokemons[1].maxHP = 90;
+    p1.Pokemons[1].currentHP = 45;
+
+    p1.Pokemons[2].maxHP = 80;
+    p1.Pokemons[2].currentHP = 0;
+
+// HP values for Player 2
+    p2.Pokemons[0].maxHP = 80;
+    p2.Pokemons[0].currentHP = 60;
+
+    p2.Pokemons[1].maxHP = 55;
+    p2.Pokemons[1].currentHP = 40;
+
+    p2.Pokemons[2].maxHP = 160;
+    p2.Pokemons[2].currentHP = 0;
+
+
+
 
     // Sample attacks for Bulbasaur
 strcpy(p1.Pokemons[1].moves[0].name, "VineWhip");
@@ -95,5 +120,6 @@ p2.Pokemons[0].moves[3].range = 4;
         RoundLog log = {0};
         playRound(&p1, &p2, &log, 1);
 
+        
     return 0;
 }
