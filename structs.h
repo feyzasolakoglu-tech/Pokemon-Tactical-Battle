@@ -1,5 +1,9 @@
 #ifndef STRUCTS_H
 #define STRUCTS_H
+// pokemon türlerinin toplam sayısını belirtiyor
+#define TYPE_COUNT 18
+// none dahil toplam etkileşim sayısını belirtiyor
+#define EFFECT_COUNT 19
 
 typedef struct 
 {
@@ -11,7 +15,7 @@ typedef struct
 typedef struct 
 {
     char name[32];
-    TypeEffect effects[19];
+    TypeEffect effects[EFFECT_COUNT];
 }Type;
 
 typedef enum{
