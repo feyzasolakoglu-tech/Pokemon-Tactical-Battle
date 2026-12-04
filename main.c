@@ -3,6 +3,7 @@
 #include "battle.h"
 #include "init.h"
 #include <string.h>
+#include <stdlib.h>
 
 /* Temporary test code for the Board System.
 Sample data is used because the input files are not yet available.
@@ -13,11 +14,77 @@ int main()
 {
     // Türleri okumak için test dizisi oluşturur
     Type Types[TYPE_COUNT] = {0};
+    // saldırı dizisi için pointer oluşturur
+Move *Moves = NULL;
+
+// saldırı sayısını saklar
+int moveCount = 0;
 
     // Tür bilgilerini dosyadan okur
     if (initializeTypes(Types) == 0) {
     return 1;
 }
+// saldırı bilgilerini başlatır
+if (initializeMoves(Types, &Moves, &moveCount) == 0) {
+    return 1;
+}
+
+// hesaplanan saldırı sayısını ekrana yazdırır
+printf("\nMove count: %d\n", moveCount);
+
+if (Moves != NULL) {
+    printf("Memory allocation successful.\n");
+}
+
+// ayrılan toplam bellek miktarını gösterir
+printf("Allocated memory: %zu bytes\n", moveCount * sizeof(Move));
+
+// ilk beş saldırının bilgilerini ekrana yazdırır
+printf("\nFirst 5 Moves:\n");
+
+for (int i = 0; i < 5 && i < moveCount; i++) {
+    printf("%d - %s | %s | Power: %d | Range: %d\n",
+           i + 1,
+           Moves[i].name,
+           Moves[i].type.name,
+           Moves[i].power,
+           Moves[i].range);
+}
+
+// FirePunch saldırısının tür etkileşimlerini kontrol eder
+printf("\nType Matching Test:\n");
+printf("Move: %s\n", Moves[6].name);
+printf("Type: %s\n", Moves[6].type.name);
+
+for (int j = 0; j < EFFECT_COUNT; j++) {
+    printf("%s -> %s: %.1f\n",
+           Moves[6].type.effects[j].atkName,
+           Moves[6].type.effects[j].defName,
+           Moves[6].type.effects[j].multiplier);
+}
+
+// saldırı kategorilerini ve menzillerini kontrol eder
+int physicalCount = 0;
+int specialCount = 0;
+int invalidRangeCount = 0;
+
+for (int i = 0; i < moveCount; i++) {
+
+    if (Moves[i].category == PHYSICAL && Moves[i].range == 2) {
+        physicalCount++;
+    }
+    else if (Moves[i].category == SPECIAL && Moves[i].range == 4) {
+        specialCount++;
+    }
+    else {
+        invalidRangeCount++;
+    }
+}
+
+printf("\nCategory and Range Test:\n");
+printf("Physical moves: %d\n", physicalCount);
+printf("Special moves: %d\n", specialCount);
+printf("Invalid moves: %d\n", invalidRangeCount);
 
     // Okunan bütün Pokemon türlerini ekrana yazdırır
     for (int i = 0; i < TYPE_COUNT; i++) {
@@ -172,5 +239,8 @@ int main()
     RoundLog log = {0};
     playRound(&p1, &p2, &log, 1);
 
+    // saldırılar için ayrılan belleği serbest bırakır
+       free(Moves);
+       Moves = NULL;
     return 0;
 }
