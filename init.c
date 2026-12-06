@@ -249,3 +249,207 @@ int initializeMoves(Type Types[], Move **Moves, int *moveCount)
     *moveCount = count;
     return 1;
 }
+
+int initializePokemons(Type Types[], Move Moves[], int moveCount,
+                       Pokemon **Pokemons, int *pokemonCount)
+{
+    if (Types == NULL || Moves == NULL ||
+        Pokemons == NULL || pokemonCount == NULL) {
+        printf("Error: Invalid pointer.\n");
+        return 0;
+    }
+
+    // daha önce Pokemonlar için bellek ayrılıp ayrılmadığını kontrol eder
+    if (*Pokemons != NULL) {
+        printf("Error: Pokemons memory is already allocated.\n");
+        return 0;
+    }
+
+    // dört farklı saldırı seçmek için yeterli saldırı olup olmadığını kontrol eder
+    if (moveCount < 4) {
+        printf("Error: Not enough moves.\n");
+        return 0;
+    }
+
+    FILE *file = fopen("pokemon.txt", "r");
+
+    if (file == NULL) {
+        printf("Error: Could not open pokemon.txt.\n");
+        return 0;
+    }
+
+    // Pokemon sayısını hesaplar
+    int count = countLines(file);
+
+    if (count == -1) {
+        printf("Error: Could not read pokemon.txt.\n");
+        fclose(file);
+        return 0;
+    }
+
+    // dosyanın boş olup olmadığını kontrol ediyor
+    if (count == 0) {
+        printf("Error: pokemon.txt is empty.\n");
+        fclose(file);
+        return 0;
+    }
+
+    // Pokemonlar için dinamik bellek ayırır
+    *Pokemons = malloc(count * sizeof(Pokemon));
+
+    if (*Pokemons == NULL) {
+        printf("Error: Memory allocation failed.\n");
+        fclose(file);
+        return 0;
+    }
+
+    fclose(file);
+
+    // dosyayı baştan okumak için tekrar açar
+    file = fopen("pokemon.txt", "r");
+
+    if (file == NULL) {
+        printf("Error: Could not reopen pokemon.txt.\n");
+        free(*Pokemons);
+        *Pokemons = NULL;
+        *pokemonCount = 0;
+        return 0;
+    }
+
+    // Pokemon bilgilerini sırayla okur
+    for (int i = 0; i < count; i++) {
+
+        // dosyadan okunan tür isimlerini geçici olarak saklar
+        char type1Name[32];
+        char type2Name[32];
+
+        // Pokemon bilgilerini dosyadan okur
+        if (fscanf(file, "%31s %31s %31s %d %d %d %d %d %d",
+                   (*Pokemons)[i].name, type1Name, type2Name,
+                   &(*Pokemons)[i].maxHP, &(*Pokemons)[i].attack,
+                   &(*Pokemons)[i].defense, &(*Pokemons)[i].spAtk,
+                   &(*Pokemons)[i].spDef, &(*Pokemons)[i].speed) != 9) {
+
+            printf("Error: Could not read Pokemon data at record %d.\n", i + 1);
+            fclose(file);
+            free(*Pokemons);
+            *Pokemons = NULL;
+            *pokemonCount = 0;
+            return 0;
+        }
+
+        // Pokemon istatistiklerinin geçerli olup olmadığını kontrol eder
+        if ((*Pokemons)[i].maxHP <= 0 || (*Pokemons)[i].attack < 0 ||
+            (*Pokemons)[i].defense <= 0 || (*Pokemons)[i].spAtk < 0 ||
+            (*Pokemons)[i].spDef <= 0 || (*Pokemons)[i].speed < 0) {
+
+            printf("Error: Invalid stats for Pokemon '%s'.\n",
+                   (*Pokemons)[i].name);
+
+            fclose(file);
+            free(*Pokemons);
+            *Pokemons = NULL;
+            *pokemonCount = 0;
+            return 0;
+        }
+
+        // Pokemonun birinci türünü Types dizisinde arıyor
+        int type1Index = findTypeIndex(Types, type1Name);
+
+        // birinci tür bulunamadığında hata verir
+        if (type1Index == -1) {
+            printf("Error: Unknown type '%s' for Pokemon '%s'.\n",
+                   type1Name, (*Pokemons)[i].name);
+
+            fclose(file);
+            free(*Pokemons);
+            *Pokemons = NULL;
+            *pokemonCount = 0;
+            return 0;
+        }
+
+        // bulunan türü Pokemonun birinci türüne kopyalıyor
+        (*Pokemons)[i].types[0] = Types[type1Index];
+
+        // Pokemonun ikinci türünün olup olmadığını kontrol eder
+        if (strcmp(type2Name, "-") == 0) {
+
+            Type noneType = {0};
+
+            strcpy(noneType.name, "None");
+
+            // None türünün bütün hasar çarpanlarını 1 olarak ayarlar
+            for (int j = 0; j < TYPE_COUNT; j++) {
+
+                strcpy(noneType.effects[j].atkName, "None");
+                strcpy(noneType.effects[j].defName, Types[j].name);
+                noneType.effects[j].multiplier = 1.0;
+            }
+
+            strcpy(noneType.effects[TYPE_COUNT].atkName, "None");
+            strcpy(noneType.effects[TYPE_COUNT].defName, "None");
+            noneType.effects[TYPE_COUNT].multiplier = 1.0;
+
+            // None türünü Pokemonun ikinci türüne kopyalar
+            (*Pokemons)[i].types[1] = noneType;
+        }
+        else {
+
+            int type2Index = findTypeIndex(Types, type2Name);
+
+            if (type2Index == -1) {
+                printf("Error: Unknown type '%s' for Pokemon '%s'.\n",
+                       type2Name, (*Pokemons)[i].name);
+
+                fclose(file);
+                free(*Pokemons);
+                *Pokemons = NULL;
+                *pokemonCount = 0;
+                return 0;
+            }
+
+            (*Pokemons)[i].types[1] = Types[type2Index];
+        }
+
+              (*Pokemons)[i].currentHP = (*Pokemons)[i].maxHP;
+
+        
+        int selectedIndices[4];
+
+        // Pokemona rastgele dört saldırı atar
+        for (int j = 0; j < 4; j++) {
+
+            int randomIndex;
+            int duplicate;
+
+            do {
+                randomIndex = rand() % moveCount;
+
+                duplicate = 0;
+
+                // tek amacı yeni gelen sayıyı daha önce seçtiğimiz sayılarla karşılaştırmak.
+                for (int k = 0; k < j; k++) {
+
+                    if (selectedIndices[k] == randomIndex) {
+                        duplicate = 1;
+                        break;
+                    }
+                }
+
+            } while (duplicate == 1);
+
+            // tekrar olmadığı kesinleşen saldırının indeksini saklar
+            selectedIndices[j] = randomIndex;
+
+            (*Pokemons)[i].moves[j] = Moves[randomIndex];
+        }
+    }
+
+    
+    fclose(file);
+
+    // hesaplanan Pokemon sayısını pokemonCount değişkenine aktarır
+    *pokemonCount = count;
+
+    return 1;
+}

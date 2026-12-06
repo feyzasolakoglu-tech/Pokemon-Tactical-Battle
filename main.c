@@ -17,6 +17,12 @@ int main()
     // saldırı dizisi için pointer oluşturur
 Move *Moves = NULL;
 
+
+Pokemon *Pokemons = NULL;
+
+// Pokemon sayısını saklar
+int pokemonCount = 0;
+
 // saldırı sayısını saklar
 int moveCount = 0;
 
@@ -28,6 +34,58 @@ int moveCount = 0;
 if (initializeMoves(Types, &Moves, &moveCount) == 0) {
     return 1;
 }
+// Pokemon bilgilerini başlatır
+if (initializePokemons(Types, Moves, moveCount,
+                       &Pokemons, &pokemonCount) == 0) {
+    free(Moves);
+    Moves = NULL;
+    return 1;
+}
+// hesaplanan Pokemon sayısını ekrana yazdırır
+printf("\nPokemon count: %d\n", pokemonCount);
+
+ 
+if (Pokemons != NULL) {
+    printf("Pokemon memory allocation successful.\n");
+}
+
+
+printf("\nFirst 5 Pokemons:\n");
+
+for (int i = 0; i < 5 && i < pokemonCount; i++) {
+
+    printf("\nPokemon: %s\n", Pokemons[i].name);
+    printf("Type 1: %s\n", Pokemons[i].types[0].name);
+    printf("Type 2: %s\n", Pokemons[i].types[1].name);
+    printf("Max HP: %d\n", Pokemons[i].maxHP);
+    printf("Attack: %d\n", Pokemons[i].attack);
+    printf("Defense: %d\n", Pokemons[i].defense);
+    printf("Special Attack: %d\n", Pokemons[i].spAtk);
+    printf("Special Defense: %d\n", Pokemons[i].spDef);
+    printf("Speed: %d\n", Pokemons[i].speed);
+}
+
+// pkmonların baslangic canlarini kontrol ediyor
+int invalidHPCount = 0;
+
+for (int i = 0; i < pokemonCount; i++) {
+
+    if (Pokemons[i].currentHP != Pokemons[i].maxHP) {
+        invalidHPCount++;
+    }
+}
+
+printf("\nCurrent HP Test:\n");
+printf("Invalid HP count: %d\n", invalidHPCount);
+
+
+
+
+// Pokemonlar için ayrılan belleği serbest bırakır
+free(Pokemons);
+Pokemons = NULL;
+
+
 
 // hesaplanan saldırı sayısını ekrana yazdırır
 printf("\nMove count: %d\n", moveCount);
