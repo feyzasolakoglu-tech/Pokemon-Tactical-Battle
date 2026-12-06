@@ -127,6 +127,69 @@ int selectPokemon(const Player *player)
     return choice;
 }
 
+
+int selectMovement(const Player *player,
+                   const Player *opponent,
+                   Position *target)
+{
+    
+    if (player == NULL || opponent == NULL || target == NULL)
+    {
+        printf("Error: Invalid pointer.\n");
+        return 0;
+    }
+
+    int valid; //oyuncunun seçtiği konumun hareket kurallarına uygun olup olmadığını saklayacak
+
+    do
+    {
+        valid = 1;
+
+        printf("Please enter target x and y: ");
+
+        int result = scanf("%d %d", &target->x, &target->y);
+
+        if (result != 2)
+        {
+            printf("Invalid input. Please enter two numbers.\n");
+            return 0;
+        }
+
+        if (target->x < 0 || target->x >= BOARD_SIZE ||
+            target->y < 0 || target->y >= BOARD_SIZE)
+        {
+            printf("Invalid position. Target is outside the board.\n");
+            valid = 0;
+        }
+
+        // hedef konumun rakibin konumuyla ayni olup olmadigini kontrol ediyor
+        else if (target->x == opponent->position.x &&
+                 target->y == opponent->position.y)
+        {
+            printf("Invalid position. Opponent is in this cell.\n");
+            valid = 0;
+        }
+
+        else
+        {
+            // mevcut konum ile hedef konum arasindaki mesafeyi hesaplar
+            int distance = calculateDistance(player->position, *target);
+
+            // hareket mesafesinin gecerli olup olmadigini kontrol eder
+            if (distance < 1 || distance > 3)
+            {
+                printf("Invalid distance. You can move between 1 and 3 cells.\n");
+                valid = 0;
+            }
+        }
+
+    } while (valid == 0);
+
+    return 1;
+}
+
+
+
 void playRound(Player *p1, Player *p2, RoundLog *log, int number)
 {
     int action1; // what does player1 want to do?
@@ -137,6 +200,10 @@ void playRound(Player *p1, Player *p2, RoundLog *log, int number)
 
     int pokemon1 = 0; // Which Pokemon did player 1 choose?
     int pokemon2 = 0;
+
+    // oyuncularin gitmek istedikleri konumlari saklar
+Position target1 = {0};
+Position target2 = {0};
 
     if (p1 == NULL || p2 == NULL || log == NULL)
     {
@@ -202,6 +269,14 @@ void playRound(Player *p1, Player *p2, RoundLog *log, int number)
         }
     }
 
+    else if (action1 == 3)
+{
+    if (selectMovement(p1, p2, &target1) == 0)
+    {
+        return;
+    }
+}
+
     if (action2 == 1)
     {
         const Pokemon *active2 = &p2->Pokemons[p2->currentIndex - 1];
@@ -223,4 +298,12 @@ void playRound(Player *p1, Player *p2, RoundLog *log, int number)
             return;
         }
     }
+
+    else if (action2 == 3)
+{
+    if (selectMovement(p2, p1, &target2) == 0)
+    {
+        return;
+    }
+}
 }
