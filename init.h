@@ -7,6 +7,11 @@ int initializeTypes(Type Types[]);
 
 int initializeMoves(Type Types[], Move **Moves, int *moveCount);
 
-int initializePokemons(Type Types[], Move Moves[], int moveCount, Pokemon **Pokemons, int *pokemonCount);
+int initializePokemons(Type Types[], Move Moves[], int moveCount,
+                       Pokemon **Pokemons, int *pokemonCount);
+
+int initialize(Type Types[], Move **Moves, int *moveCount,
+               Pokemon **Pokemons, int *pokemonCount,
+               Player *p1, Player *p2);
 
 #endif

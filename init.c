@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include "init.h"
 #include <limits.h>
+#include <time.h>
 
 int initializeTypes(Type Types[])
 {
@@ -450,6 +451,129 @@ int initializePokemons(Type Types[], Move Moves[], int moveCount,
 
     // hesaplanan Pokemon sayısını pokemonCount değişkenine aktarır
     *pokemonCount = count;
+
+    return 1;
+}
+
+int initialize(Type Types[], Move **Moves, int *moveCount, Pokemon **Pokemons, int *pokemonCount,
+               Player *p1, Player *p2)
+{
+    if (Types == NULL || Moves == NULL || moveCount == NULL ||Pokemons == NULL || pokemonCount == NULL ||
+        p1 == NULL || p2 == NULL) {
+
+        printf("Error: Invalid pointer.\n");
+        return 0;
+    }
+// daha once bellek ayrilip ayrilmadigini kontrol eder
+if (*Moves != NULL || *Pokemons != NULL) {
+    printf("Error: Memory is already allocated.\n");
+    return 0;
+}
+    // oyuncunun oyunu her yeniden başlattığında farklı pokemonlarla ve farklı saldırılarla karşılaşmasını sağlamak icin
+    srand((unsigned int)time(NULL));
+
+    // pokemon turlerini baslatir
+    if (initializeTypes(Types) == 0) {
+        return 0;
+    }
+
+    // saldiri bilgilerini baslatır
+    if (initializeMoves(Types, Moves, moveCount) == 0) {
+        return 0;
+    }
+
+    // pokemon bilgilerini baslatır
+    if (initializePokemons(Types, *Moves, *moveCount,
+                           Pokemons, pokemonCount) == 0) {
+        free(*Moves);
+        *Moves = NULL;
+        *moveCount = 0;
+        return 0;
+    }
+
+
+strcpy(p1->name, "Player 1");
+strcpy(p2->name, "Player 2");
+
+// alti farkli pokemon secmek icin yeterli pokemon olup olmadigini kontrol eder
+if (*pokemonCount < 6) {
+    printf("Error: Not enough Pokemons.\n");
+
+    free(*Pokemons);
+    *Pokemons = NULL;
+    *pokemonCount = 0;
+
+    free(*Moves);
+    *Moves = NULL;
+    *moveCount = 0;
+
+    return 0;
+}
+
+    // player1 icin secilen Pokemon indekslerini saklar
+    int selectedIndices1[6];
+
+    //oyuncuya rastgele alti Pokemon atar
+    for (int i = 0; i < 6; i++) {
+
+        int randomIndex;
+        int duplicate;
+
+        do {
+            randomIndex = rand() % (*pokemonCount);
+            duplicate = 0;
+
+            // daha once secilen Pokemon indekslerini kontrol eder
+            for (int j = 0; j < i; j++) {
+
+                if (selectedIndices1[j] == randomIndex) {
+                    duplicate = 1;
+                    break;
+                }
+            }
+        } while (duplicate == 1);
+
+        selectedIndices1[i] = randomIndex;
+        p1->Pokemons[i] = (*Pokemons)[randomIndex];
+    }
+
+    
+    int selectedIndices2[6];
+
+    for (int i = 0; i < 6; i++) {
+
+        int randomIndex;
+        int duplicate;
+
+        do {
+            randomIndex = rand() % (*pokemonCount);
+            duplicate = 0;
+
+            
+            for (int j = 0; j < i; j++) {
+
+                if (selectedIndices2[j] == randomIndex) {
+                    duplicate = 1;
+                    break;
+                }
+            }
+        } while (duplicate == 1);
+
+        selectedIndices2[i] = randomIndex;
+        p2->Pokemons[i] = (*Pokemons)[randomIndex];
+    }
+
+// oyuncularin aktif Pokemonlarini belirler
+p1->currentIndex = 1;
+p2->currentIndex = 1;
+
+// oyuncularin baslangic konumlarini belirler
+p1->position.x = 0;
+p1->position.y = 4;
+
+p2->position.x = 9;
+p2->position.y = 4;
+
 
     return 1;
 }
