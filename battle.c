@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include "battle.h"
 #include "board.h"
+#include <string.h>
 
 // kullanıcının yanlış yazdığı girdiyi temizlemek ve yeni bir giriş yapabilmesini sağlamak
 void clearInputBuffer()
@@ -271,16 +272,132 @@ void movePlayer(Player *player, Position target)
     player->position = target;
 }
 
+// saldırı turunun rakibin turune karsi etki katsayısını bulur
+double getTypeEffect(const Type *attackType, const Type *defenseType)
+{
+    if (attackType == NULL || defenseType == NULL)
+    {
+        return 1.0;
+    }
+    for (int i = 0; i < EFFECT_COUNT; i++)
+    {
+        // rakibin turunu dizide arar
+        if (strcmp(attackType->effects[i].defName, defenseType->name) == 0)
+        {
+            return attackType->effects[i].multiplier;
+        }
+    }
+
+    return 1.0;
+}
+
+// saldirinin hasarini hesaplar ve rakibin HP degerini gunceller
+void applyDamage(Player *attacker, Player *defender, int attackChoice)
+{
+    if (attacker == NULL || defender == NULL)
+    {
+        return;
+    }
+
+    // aktif Pokemon indekslerinin geçerli olup olmadigini kontrol eder
+    if (attacker->currentIndex < 1 || attacker->currentIndex > 6 ||
+        defender->currentIndex < 1 || defender->currentIndex > 6)
+    {
+        return;
+    }
+
+    if (attackChoice < 1 || attackChoice > 4)
+    {
+        return;
+    }
+
+    // saldiran oyuncunun aktif pokemonuna erisiyor
+    const Pokemon *attackingPokemon = &attacker->Pokemons[attacker->currentIndex - 1];
+
+    Pokemon *defendingPokemon = &defender->Pokemons[defender->currentIndex - 1];
+
+    // saldiran pokemonun sectigi saldiriya erisir
+    const Move *selectedMove = &attackingPokemon->moves[attackChoice - 1];
+
+    int distance = calculateDistance(attacker->position, defender->position);
+
+    // rakibin saldiri menzili icinde olup olmadigini kontrol ediyor
+    if (distance > selectedMove->range)
+    {
+        printf("Target is out of range.\n");
+        return;
+    }
+
+    double attack;
+    double defense;
+
+    if (selectedMove->category == PHYSICAL)
+    {
+        attack = attackingPokemon->attack;
+        defense = defendingPokemon->defense;
+    }
+    else
+    {
+        attack = attackingPokemon->spAtk;
+        defense = defendingPokemon->spDef;
+    }
+    // rakibin birinci turune karsi etki katsayısını hesaplar
+    double typeEffect1 = getTypeEffect(&selectedMove->type,
+                                       &defendingPokemon->types[0]);
+
+    // ikinci turune karsi
+    double typeEffect2 = getTypeEffect(&selectedMove->type,
+                                       &defendingPokemon->types[1]);
+
+    double stab = 1.0;
+
+    //  saldırı turu Pokemonun kendi turuyle eslesirse bonus verir
+    if (strcmp(selectedMove->type.name, attackingPokemon->types[0].name) == 0 ||
+        strcmp(selectedMove->type.name, attackingPokemon->types[1].name) == 0)
+    {
+        stab = 1.5;
+    }
+
+    if (defense <= 0)
+    {
+        return;
+    }
+
+    double damage = selectedMove->power * (attack / defense) * typeEffect1 * typeEffect2 * stab;
+
+    if (damage > defendingPokemon->currentHP)
+    {
+        damage = defendingPokemon->currentHP;
+    }
+
+    int damageAmount = (int)damage;
+
+    // rakibin HP degerini azaltir
+    defendingPokemon->currentHP -= damageAmount;
+
+    // saldiri sonucunu ekrana yazdirir
+    printf("%s used %s and dealt %d damage to %s.\n",
+           attackingPokemon->name,
+           selectedMove->name,
+           damageAmount,
+           defendingPokemon->name);
+
+    // rakibin kalan HP degerini ekrana yazdirir
+    printf("Remaining HP: %d/%d\n",
+           defendingPokemon->currentHP,
+           defendingPokemon->maxHP);
+}
+
 void playRound(Player *p1, Player *p2, RoundLog *log, int number)
 {
 
-    int action1; // what does player1 want to do?
+    int action1;
     int action2;
 
-    int attack1 = 0; // which attack did player1 chooe?a
+    int attack1 = 0;
     int attack2 = 0;
 
-    int pokemon1 = 0; // Which Pokemon did player 1 choose?
+    int pokemon1 = 0;
     int pokemon2 = 0;
 
     // oyuncularin gitmek istedikleri konumlari saklar
@@ -323,7 +440,7 @@ void playRound(Player *p1, Player *p2, RoundLog *log, int number)
     }
 
     if (action1 == 1)
-    { // Player 1 attack selection
+    {
 
         // Address of the Pokemon fighting now
         const Pokemon *active1 = &p1->Pokemons[p1->currentIndex - 1];
@@ -389,13 +506,12 @@ void playRound(Player *p1, Player *p2, RoundLog *log, int number)
         }
     }
 
-    // birinci oyuncunun Pokemon degistirme islemini uygular
+    // Pokemon degistirme islemini uygular
     if (action1 == 2)
     {
         switchPokemon(p1, pokemon1);
     }
 
-    // ikinci oyuncunun Pokemon degistirme islemini uygular
     if (action2 == 2)
     {
         switchPokemon(p2, pokemon2);
@@ -423,7 +539,7 @@ void playRound(Player *p1, Player *p2, RoundLog *log, int number)
         // oyuncularin farkli hucrelere gitmek isteyip istemedigini kontrol eder
         if (target1.x != target2.x || target1.y != target2.y)
         {
-            // hiz degerlerine gore hareket sirasini belirler
+
             if (speed1 >= speed2)
             {
                 movePlayer(p1, target1);
@@ -437,18 +553,26 @@ void playRound(Player *p1, Player *p2, RoundLog *log, int number)
         }
         else
         {
-            // daha hızlı olan hareekt  eder
             if (speed1 >= speed2)
             {
                 movePlayer(p1, target1);
-                printf("%s cannot move. Target cell is occupied.\n",p2->name);
+                printf("%s cannot move. Target cell is occupied.\n", p2->name);
             }
             else
             {
                 movePlayer(p2, target2);
-                printf("%s cannot move. Target cell is occupied.\n",p1->name);
+                printf("%s cannot move. Target cell is occupied.\n", p1->name);
             }
         }
     }
+    // birinci oyuncunun saldırısinı uygular
+    if (action1 == 1 && action2 != 1)
+    {
+        applyDamage(p1, p2, attack1);
+    }
 
+    else if (action2 == 1 && action1 != 1)
+    {
+        applyDamage(p2, p1, attack2);
+    }
 }
