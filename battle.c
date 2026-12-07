@@ -291,6 +291,39 @@ double getTypeEffect(const Type *attackType, const Type *defenseType)
     return 1.0;
 }
 
+// hayatta olan sıradaki Pokemonu bulur
+int findNextPokemon(const Player *player)
+{
+    if (player == NULL)
+    {
+        return 0;
+    }
+
+    if (player->currentIndex < 1 || player->currentIndex > 6)
+    {
+        return 0;
+    }
+    // İlk uygun Pokemonu bulmak için önce aktif Pokemon'dan sonrakilere bakıyor
+    //  bulamazsa başa dönüp aramaya devam eder. (ikinci for'la)
+    for (int i = player->currentIndex; i < 6; i++)
+    {
+        if (player->Pokemons[i].currentHP > 0)
+        {
+            return i + 1;
+        }
+    }
+
+    for (int i = 0; i < player->currentIndex - 1; i++)
+    {
+        if (player->Pokemons[i].currentHP > 0)
+        {
+            return i + 1;
+        }
+    }
+
+    return 0;
+}
+
 // saldirinin hasarini hesaplar ve rakibin HP degerini gunceller
 void applyDamage(Player *attacker, Player *defender, int attackChoice)
 {
@@ -318,6 +351,13 @@ void applyDamage(Player *attacker, Player *defender, int attackChoice)
 
     // saldiran pokemonun sectigi saldiriya erisir
     const Move *selectedMove = &attackingPokemon->moves[attackChoice - 1];
+
+    // bayilmis Pokemonlarin savasmasini engeller
+    if (attackingPokemon->currentHP <= 0 ||
+        defendingPokemon->currentHP <= 0)
+    {
+        return;
+    }
 
     int distance = calculateDistance(attacker->position, defender->position);
 
@@ -386,6 +426,22 @@ void applyDamage(Player *attacker, Player *defender, int attackChoice)
     printf("Remaining HP: %d/%d\n",
            defendingPokemon->currentHP,
            defendingPokemon->maxHP);
+
+    // rakibin Pokemonu bayıldıysa sıradaki uygun Pokemonu bulur
+    if (defendingPokemon->currentHP <= 0)
+    {
+        printf("%s fainted!\n", defendingPokemon->name);
+        int nextPokemon = findNextPokemon(defender);
+
+        if (nextPokemon != 0)
+        {
+            switchPokemon(defender, nextPokemon);
+        }
+        else
+        {
+            printf("%s has no available Pokemon left.\n", defender->name);
+        }
+    }
 }
 
 void playRound(Player *p1, Player *p2, RoundLog *log, int number)
@@ -574,5 +630,36 @@ void playRound(Player *p1, Player *p2, RoundLog *log, int number)
     else if (action2 == 1 && action1 != 1)
     {
         applyDamage(p2, p1, attack2);
+    }
+
+    else if (action1 == 1 && action2 == 1)
+    {
+        int speed1 = p1->Pokemons[p1->currentIndex - 1].speed;
+        int speed2 = p2->Pokemons[p2->currentIndex - 1].speed;
+
+        // Pokemon bayılınca currentIndex degisecegi icin eski indeksi saklıyorum
+        // Boylece yeni gelen Pokemonun ayni turda saldırmasini engelliyorum.
+        int oldIndex1 = p1->currentIndex;
+        int oldIndex2 = p2->currentIndex;
+
+        if (speed1 >= speed2)
+        {
+            applyDamage(p1, p2, attack1);
+
+            // ikinci Pokemon hayattaysa saldirir
+            if (p2->Pokemons[oldIndex2 - 1].currentHP > 0)
+            {
+                applyDamage(p2, p1, attack2);
+            }
+        }
+        else
+        {
+            applyDamage(p2, p1, attack2);
+
+            if (p1->Pokemons[oldIndex1 - 1].currentHP > 0)
+            {
+                applyDamage(p1, p2, attack1);
+            }
+        }
     }
 }
