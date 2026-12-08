@@ -232,53 +232,20 @@ int selectMovement(const Player *player, const Player *opponent,
 // oyuncunun aktif Pokemonunu degistirir
 void switchPokemon(Player *player, int choice)
 {
-
-    if (player == NULL)
-    {
-        return;
-    }
-
-    if (choice < 1 || choice > 6)
-    {
-        return;
-    }
-
-    if (player->Pokemons[choice - 1].currentHP <= 0)
-    {
-        return;
-    }
-
     player->currentIndex = choice;
 
-    // oyuncunun yeni aktif Pokemonunu ekrana yazdirir
     printf("%s switched to %s.\n", player->name, player->Pokemons[choice - 1].name);
 }
 
 // oyuncunun konumunu gunceller
 void movePlayer(Player *player, Position target)
 {
-
-    if (player == NULL)
-    {
-        return;
-    }
-
-    if (target.x < 0 || target.x >= BOARD_SIZE ||
-        target.y < 0 || target.y >= BOARD_SIZE)
-    {
-        return;
-    }
-
     player->position = target;
 }
 
 // saldırı turunun rakibin turune karsi etki katsayısını bulur
 double getTypeEffect(const Type *attackType, const Type *defenseType)
 {
-    if (attackType == NULL || defenseType == NULL)
-    {
-        return 1.0;
-    }
     for (int i = 0; i < EFFECT_COUNT; i++)
     {
         // rakibin turunu dizide arar
@@ -294,15 +261,6 @@ double getTypeEffect(const Type *attackType, const Type *defenseType)
 // hayatta olan sıradaki Pokemonu bulur
 int findNextPokemon(const Player *player)
 {
-    if (player == NULL)
-    {
-        return 0;
-    }
-
-    if (player->currentIndex < 1 || player->currentIndex > 6)
-    {
-        return 0;
-    }
     // İlk uygun Pokemonu bulmak için önce aktif Pokemon'dan sonrakilere bakıyor
     //  bulamazsa başa dönüp aramaya devam eder. (ikinci for'la)
     for (int i = player->currentIndex; i < 6; i++)
@@ -325,24 +283,8 @@ int findNextPokemon(const Player *player)
 }
 
 // saldirinin hasarini hesaplar ve rakibin HP degerini gunceller
-void applyDamage(Player *attacker, Player *defender, int attackChoice)
+void applyDamage(Player *attacker, Player *defender, int attackChoice, char summary[])
 {
-    if (attacker == NULL || defender == NULL)
-    {
-        return;
-    }
-
-    // aktif Pokemon indekslerinin geçerli olup olmadigini kontrol eder
-    if (attacker->currentIndex < 1 || attacker->currentIndex > 6 ||
-        defender->currentIndex < 1 || defender->currentIndex > 6)
-    {
-        return;
-    }
-
-    if (attackChoice < 1 || attackChoice > 4)
-    {
-        return;
-    }
 
     // saldiran oyuncunun aktif pokemonuna erisiyor
     const Pokemon *attackingPokemon = &attacker->Pokemons[attacker->currentIndex - 1];
@@ -365,6 +307,7 @@ void applyDamage(Player *attacker, Player *defender, int attackChoice)
     if (distance > selectedMove->range)
     {
         printf("Target is out of range.\n");
+        sprintf(summary, "%s: Target out of range", attackingPokemon->name);
         return;
     }
 
@@ -415,17 +358,17 @@ void applyDamage(Player *attacker, Player *defender, int attackChoice)
     // rakibin HP degerini azaltir
     defendingPokemon->currentHP -= damageAmount;
 
+    sprintf(summary, "%s used %s (%d damage)", attackingPokemon->name, selectedMove->name,
+            damageAmount);
+
     // saldiri sonucunu ekrana yazdirir
     printf("%s used %s and dealt %d damage to %s.\n",
-           attackingPokemon->name,
-           selectedMove->name,
-           damageAmount,
-           defendingPokemon->name);
+           attackingPokemon->name, selectedMove->name,
+           damageAmount, defendingPokemon->name);
 
     // rakibin kalan HP degerini ekrana yazdirir
     printf("Remaining HP: %d/%d\n",
-           defendingPokemon->currentHP,
-           defendingPokemon->maxHP);
+           defendingPokemon->currentHP, defendingPokemon->maxHP);
 
     // rakibin Pokemonu bayıldıysa sıradaki uygun Pokemonu bulur
     if (defendingPokemon->currentHP <= 0)
@@ -446,7 +389,6 @@ void applyDamage(Player *attacker, Player *defender, int attackChoice)
 
 void playRound(Player *p1, Player *p2, RoundLog *log, int number)
 {
-
     int action1;
     int action2;
 
@@ -455,6 +397,10 @@ void playRound(Player *p1, Player *p2, RoundLog *log, int number)
 
     int pokemon1 = 0;
     int pokemon2 = 0;
+
+    // oyuncularin turda yaptiklari islemleri saklar
+    char summary1[100] = "";
+    char summary2[100] = "";
 
     // oyuncularin gitmek istedikleri konumlari saklar
     Position target1 = {0};
@@ -475,6 +421,7 @@ void playRound(Player *p1, Player *p2, RoundLog *log, int number)
     }
 
     log->roundNumber = number;
+    log->summary[0] = '\0';
 
     printf("\n--- Round %d ---\n", number);
 
@@ -497,7 +444,6 @@ void playRound(Player *p1, Player *p2, RoundLog *log, int number)
 
     if (action1 == 1)
     {
-
         // Address of the Pokemon fighting now
         const Pokemon *active1 = &p1->Pokemons[p1->currentIndex - 1];
 
@@ -566,11 +512,13 @@ void playRound(Player *p1, Player *p2, RoundLog *log, int number)
     if (action1 == 2)
     {
         switchPokemon(p1, pokemon1);
+        sprintf(summary1, "Player 1 switched to %s", p1->Pokemons[p1->currentIndex - 1].name);
     }
 
     if (action2 == 2)
     {
         switchPokemon(p2, pokemon2);
+        sprintf(summary2, "Player 2 switched to %s", p2->Pokemons[p2->currentIndex - 1].name);
     }
 
     // sadece birinci oyuncunun hareket ettigi durumu kontrol eder
@@ -595,7 +543,6 @@ void playRound(Player *p1, Player *p2, RoundLog *log, int number)
         // oyuncularin farkli hucrelere gitmek isteyip istemedigini kontrol eder
         if (target1.x != target2.x || target1.y != target2.y)
         {
-
             if (speed1 >= speed2)
             {
                 movePlayer(p1, target1);
@@ -621,15 +568,27 @@ void playRound(Player *p1, Player *p2, RoundLog *log, int number)
             }
         }
     }
+
+    // oyuncularin hareket sonrasindaki konumlarini kaydeder
+    if (action1 == 3)
+    {
+        sprintf(summary1, "Player 1 position: (%d,%d)", p1->position.x, p1->position.y);
+    }
+
+    if (action2 == 3)
+    {
+        sprintf(summary2, "Player 2 position: (%d,%d)", p2->position.x, p2->position.y);
+    }
+
     // birinci oyuncunun saldırısinı uygular
     if (action1 == 1 && action2 != 1)
     {
-        applyDamage(p1, p2, attack1);
+        applyDamage(p1, p2, attack1, summary1);
     }
 
     else if (action2 == 1 && action1 != 1)
     {
-        applyDamage(p2, p1, attack2);
+        applyDamage(p2, p1, attack2, summary2);
     }
 
     else if (action1 == 1 && action2 == 1)
@@ -637,29 +596,39 @@ void playRound(Player *p1, Player *p2, RoundLog *log, int number)
         int speed1 = p1->Pokemons[p1->currentIndex - 1].speed;
         int speed2 = p2->Pokemons[p2->currentIndex - 1].speed;
 
-        // Pokemon bayılınca currentIndex degisecegi icin eski indeksi saklıyorum
+        // Pokemon bayılınca currentIndex degiecegi icin eski indeksi saklıyorum
         // Boylece yeni gelen Pokemonun ayni turda saldırmasini engelliyorum.
         int oldIndex1 = p1->currentIndex;
         int oldIndex2 = p2->currentIndex;
 
         if (speed1 >= speed2)
         {
-            applyDamage(p1, p2, attack1);
+            applyDamage(p1, p2, attack1, summary1);
 
             // ikinci Pokemon hayattaysa saldirir
             if (p2->Pokemons[oldIndex2 - 1].currentHP > 0)
             {
-                applyDamage(p2, p1, attack2);
+                applyDamage(p2, p1, attack2, summary2);
+            }
+            else
+            {
+                sprintf(summary2, "Player 2 fainted before attacking");
             }
         }
         else
         {
-            applyDamage(p2, p1, attack2);
+            applyDamage(p2, p1, attack2, summary2);
 
             if (p1->Pokemons[oldIndex1 - 1].currentHP > 0)
             {
-                applyDamage(p1, p2, attack1);
+                applyDamage(p1, p2, attack1, summary1);
+            }
+            else
+            {
+                sprintf(summary1, "Player 1 fainted before attacking");
             }
         }
     }
+        // iki oyuncunun ozetini birlestirir
+    sprintf(log->summary, "%.98s - %.98s", summary1, summary2);
 }

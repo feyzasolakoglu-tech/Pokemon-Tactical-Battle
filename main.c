@@ -24,8 +24,7 @@ int main()
     Player p2 = {0};
 
     // butun oyun verilerini ve oyunculari baslatir
-    if (initialize(Types, &Moves, &moveCount,
-                   &Pokemons, &pokemonCount,
+    if (initialize(Types, &Moves, &moveCount, &Pokemons, &pokemonCount,
                    &p1, &p2) == 0) {
         return 1;
     }
@@ -41,9 +40,7 @@ int main()
 
     for (int i = 0; i < 6; i++) {
         printf("%d - %s | HP: %d/%d\n",
-               i + 1,
-               p1.Pokemons[i].name,
-               p1.Pokemons[i].currentHP,
+               i + 1, p1.Pokemons[i].name, p1.Pokemons[i].currentHP,
                p1.Pokemons[i].maxHP);
     }
 
