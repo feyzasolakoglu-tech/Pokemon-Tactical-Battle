@@ -4,10 +4,9 @@
 
 int main()
 {
-    // Türleri okumak için test dizisi oluşturur
+    // Pokemon türlerini saklamak icin dizi olusturur
     Type Types[TYPE_COUNT] = {0};
 
-  
     Move *Moves = NULL;
 
     Pokemon *Pokemons = NULL;
@@ -21,8 +20,8 @@ int main()
     Player p1 = {0};
     Player p2 = {0};
 
-   
-    if (initialize(Types, &Moves, &moveCount, &Pokemons, &pokemonCount,&p1, &p2) == 0) {
+    if (initialize(Types, &Moves, &moveCount, &Pokemons, &pokemonCount, &p1, &p2) == 0)
+    {
         return 1;
     }
 

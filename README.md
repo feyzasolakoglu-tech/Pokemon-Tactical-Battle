@@ -25,6 +25,10 @@ On Windows:
 
 `.\project.exe`
 
+On Linux:
+
+`./project`
+
 The `types.txt`, `moves.txt` and `pokemon.txt` files must be in the project directory.
 
 ---

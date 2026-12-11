@@ -26,7 +26,7 @@ int selectAction(int playerNumber)
         printf("3 - Move\n");
         printf("Your choice: ");
 
-        result = scanf("%d", &action); // result is 1 if scanf reads a number
+        result = scanf("%d", &action);
 
         if (result == EOF)
         {
@@ -34,7 +34,7 @@ int selectAction(int playerNumber)
         }
 
         if (result != 1)
-        { // girilen degerin sayi olup olmadigini kontrol eder
+        {
             printf("Invalid input. Please enter a number.\n");
 
             clearInputBuffer();
@@ -43,7 +43,7 @@ int selectAction(int playerNumber)
         }
 
         if (action < 1 || action > 3)
-        { // check if the choice is valid
+        {
             printf("Invalid choice. Try again.\n");
         }
 
@@ -56,12 +56,6 @@ int selectAttack(const Pokemon *pokemon)
 {
     int choice;
     int result;
-
-    if (pokemon == NULL)
-    {
-        printf("Error: Invalid Pokemon pointer.\n");
-        return 0;
-    }
 
     do
     {
@@ -91,7 +85,6 @@ int selectAttack(const Pokemon *pokemon)
             continue;
         }
 
-        // check if the choice is valid
         if (choice < 1 || choice > 4)
         {
             printf("Invalid choice. Try again.\n");
@@ -107,12 +100,6 @@ int selectPokemon(const Player *player)
     int choice;
     int result;
 
-    // check if the player pointer is valid
-    if (player == NULL)
-    {
-        printf("Error: Invalid player pointer.\n");
-        return 0;
-    }
     do
     {
         printf("\nSelect a Pokemon:\n");
@@ -120,7 +107,6 @@ int selectPokemon(const Player *player)
         for (int i = 0; i < 6; i++)
         {
 
-            // Show only Pokemon that are still alive
             if (player->Pokemons[i].currentHP > 0)
             {
                 printf("%d - %s\n", i + 1, player->Pokemons[i].name);
@@ -144,13 +130,11 @@ int selectPokemon(const Player *player)
             continue;
         }
 
-        // Check if the choice is between 1 and 6
         if (choice < 1 || choice > 6)
         {
             printf("Invalid choice. Try again.\n");
         }
 
-        // Check if the chosen Pokemon is alive
         else if (player->Pokemons[choice - 1].currentHP <= 0)
         {
             printf("This Pokemon is not available.\n");
@@ -165,13 +149,6 @@ int selectPokemon(const Player *player)
 int selectMovement(const Player *player, const Player *opponent,
                    Position *target)
 {
-
-    if (player == NULL || opponent == NULL || target == NULL)
-    {
-        printf("Error: Invalid pointer.\n");
-        return 0;
-    }
-
     int valid; // oyuncunun seçtiği konumun hareket kurallarına uygun olup olmadığını saklayacak
 
     do
@@ -237,7 +214,6 @@ void switchPokemon(Player *player, int choice)
     printf("%s switched to %s.\n", player->name, player->Pokemons[choice - 1].name);
 }
 
-// oyuncunun konumunu gunceller
 void movePlayer(Player *player, Position target)
 {
     player->position = target;
@@ -282,7 +258,7 @@ int findNextPokemon(const Player *player)
     return 0;
 }
 
-// saldirinin hasarini hesaplar ve rakibin HP degerini gunceller
+// saldırının hasarını hesaplar ve rakibin HP degerini gunceller
 void applyDamage(Player *attacker, Player *defender, int attackChoice, char summary[])
 {
 
@@ -306,7 +282,8 @@ void applyDamage(Player *attacker, Player *defender, int attackChoice, char summ
     // rakibin saldiri menzili icinde olup olmadigini kontrol ediyor
     if (distance > selectedMove->range)
     {
-        printf("Target is out of range.\n");
+        printf("%s is out of range! (distance %d, range %d)\n",
+               selectedMove->name, distance, selectedMove->range);
         sprintf(summary, "%s: Target out of range", attackingPokemon->name);
         return;
     }
@@ -328,13 +305,12 @@ void applyDamage(Player *attacker, Player *defender, int attackChoice, char summ
     double typeEffect1 = getTypeEffect(&selectedMove->type,
                                        &defendingPokemon->types[0]);
 
-    // ikinci turune karsi
     double typeEffect2 = getTypeEffect(&selectedMove->type,
                                        &defendingPokemon->types[1]);
 
     double stab = 1.0;
 
-    //  saldırı turu Pokemonun kendi turuyle eslesirse bonus verir
+    //  saldırı turu Pokemonun kendi turuyle eslesirse bonus verecek
     if (strcmp(selectedMove->type.name, attackingPokemon->types[0].name) == 0 ||
         strcmp(selectedMove->type.name, attackingPokemon->types[1].name) == 0)
     {
@@ -355,22 +331,18 @@ void applyDamage(Player *attacker, Player *defender, int attackChoice, char summ
 
     int damageAmount = (int)damage;
 
-    // rakibin HP degerini azaltir
     defendingPokemon->currentHP -= damageAmount;
 
     sprintf(summary, "%s used %s (%d damage)", attackingPokemon->name, selectedMove->name,
             damageAmount);
 
-    // saldiri sonucunu ekrana yazdirir
     printf("%s used %s and dealt %d damage to %s.\n",
            attackingPokemon->name, selectedMove->name,
            damageAmount, defendingPokemon->name);
 
-    // rakibin kalan HP degerini ekrana yazdirir
     printf("Remaining HP: %d/%d\n",
            defendingPokemon->currentHP, defendingPokemon->maxHP);
 
-    // rakibin Pokemonu bayıldıysa sıradaki uygun Pokemonu bulur
     if (defendingPokemon->currentHP <= 0)
     {
         printf("%s fainted!\n", defendingPokemon->name);
@@ -412,7 +384,6 @@ void playRound(Player *p1, Player *p2, RoundLog *log, int number)
         return;
     }
 
-    // Check if Pokemon indices are valid
     if (p1->currentIndex < 1 || p1->currentIndex > 6 ||
         p2->currentIndex < 1 || p2->currentIndex > 6)
     {
@@ -429,7 +400,7 @@ void playRound(Player *p1, Player *p2, RoundLog *log, int number)
 
     action1 = selectAction(1);
 
-    // stop the round if the input is invalid
+    // girdi sona erdiginde turu durdurur
     if (action1 == 0)
     {
         return;
@@ -444,16 +415,11 @@ void playRound(Player *p1, Player *p2, RoundLog *log, int number)
 
     if (action1 == 1)
     {
-        // Address of the Pokemon fighting now
+        // aktif Pokemonun adresini alir
         const Pokemon *active1 = &p1->Pokemons[p1->currentIndex - 1];
 
-        /*  active1: Pokemon fighting now
-            selectAttack: shows 4 attacks and asks the player to choose
-            attack1: saves the player's choice  */
+        attack1 = selectAttack(active1); // oyuncunun sectiği saldırıyı saklar
 
-        attack1 = selectAttack(active1);
-
-        // stop the round if the input is invalid
         if (attack1 == 0)
         {
             return;
@@ -508,7 +474,6 @@ void playRound(Player *p1, Player *p2, RoundLog *log, int number)
         }
     }
 
-    // Pokemon degistirme islemini uygular
     if (action1 == 2)
     {
         switchPokemon(p1, pokemon1);
@@ -521,22 +486,19 @@ void playRound(Player *p1, Player *p2, RoundLog *log, int number)
         sprintf(summary2, "Player 2 switched to %s", p2->Pokemons[p2->currentIndex - 1].name);
     }
 
-    // sadece birinci oyuncunun hareket ettigi durumu kontrol eder
     if (action1 == 3 && action2 != 3)
     {
         movePlayer(p1, target1);
     }
 
-    // sadece ikinci oyuncunun
     else if (action2 == 3 && action1 != 3)
     {
         movePlayer(p2, target2);
     }
 
-    // ikisi de hareket etmek isterse
     else if (action1 == 3 && action2 == 3)
     {
-        // oyuncularin aktif Pokemonlarinin hizlarini alir
+
         int speed1 = p1->Pokemons[p1->currentIndex - 1].speed;
         int speed2 = p2->Pokemons[p2->currentIndex - 1].speed;
 
@@ -629,6 +591,6 @@ void playRound(Player *p1, Player *p2, RoundLog *log, int number)
             }
         }
     }
-        // iki oyuncunun ozetini birlestirir
+    // iki oyuncunun ozetini birlestirir
     sprintf(log->summary, "%.98s - %.98s", summary1, summary2);
 }

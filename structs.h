@@ -1,8 +1,6 @@
 #ifndef STRUCTS_H
 #define STRUCTS_H
-// pokemon türlerinin toplam sayısını belirtiyor
 #define TYPE_COUNT 18
-// none dahil toplam etkileşim sayısını belirtiyor
 #define EFFECT_COUNT 19
 
 typedef struct 

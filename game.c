@@ -61,7 +61,7 @@ void game(Player *p1, Player *p2)
         printf("\nGame ended without a winner.\n");
     }
 
-    // savas gecmişini yazdırıuor
+    // savas gecmişini yazdırıyor
     printf("\n--- Battle History ---\n");
 
     for (int i = 0; i < roundNumber - 1; i++)
