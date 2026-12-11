@@ -34,9 +34,8 @@ int initializeTypes(Type Types[])
         for (int j = 0; j < TYPE_COUNT; j++) {
 
             // savunan türün adını ve hasar çarpanını okur
-            if (fscanf(file, "%31s %lf",
-                       Types[i].effects[j].defName,
-                       &Types[i].effects[j].multiplier) != 2) {
+            if (fscanf(file, "%31s %lf",Types[i].effects[j].defName,
+                &Types[i].effects[j].multiplier) != 2) {
 
                 printf("Error: Could not read type effect.\n");
                 fclose(file);

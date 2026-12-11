@@ -3,6 +3,7 @@
 #include "battle.h"
 #include "init.h"
 #include <stdlib.h>
+#include "game.h"
 
 int main()
 {
@@ -56,9 +57,7 @@ int main()
     }
 
     
-    RoundLog log = {0};
-    playRound(&p1, &p2, &log, 1);
-
+    game(&p1, &p2);
     
     free(Pokemons);
     Pokemons = NULL;
