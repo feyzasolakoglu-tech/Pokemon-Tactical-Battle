@@ -576,3 +576,9 @@ p2->position.y = 4;
 
     return 1;
 }
+
+void freeMemory(Move *Moves, Pokemon *Pokemons)
+{
+    free(Moves);
+    free(Pokemons);
+}
